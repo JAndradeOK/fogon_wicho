@@ -1,0 +1,22 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Productos vendidos{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="h4 titulo mb-0">Productos vendidos <small class="text-muted fs-6">(Diseño #11)</small></h1>
+  <a class="btn btn-sm btn-fogon" target="_blank" href="{{ url_for('cierre.productos', desde=desde.isoformat(), hasta=hasta.isoformat(), jornada=jornada or '', pdf=1) }}"><i class="bi bi-file-earmark-pdf"></i> Descargar PDF</a>
+</div>
+<form class="row g-2 mb-3 align-items-end">
+  <div class="col-auto"><label class="form-label small mb-0">Desde</label><input type="date" name="desde" value="{{ desde.isoformat() }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small mb-0">Hasta</label><input type="date" name="hasta" value="{{ hasta.isoformat() }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small mb-0">Jornada</label><select name="jornada" class="form-select form-select-sm"><option value="">Todas</option>{% for j in jornadas %}<option {{ 'selected' if jornada == j.nombre }}>{{ j.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-sm btn-secondary">Consultar</button></div>
+</form>
+<div class="table-responsive"><table class="table table-sm tabla bg-white">
+  <thead><tr><th>Producto</th><th>Categoría</th><th>Jornada</th><th class="text-end">Cantidad</th><th class="text-end">Total vendido</th><th style="width:22%">% del periodo</th></tr></thead>
+  {% for f in filas %}<tr><td>{{ f.producto }}</td><td>{{ f.categoria }}</td><td>{{ f.jornada }}</td><td class="text-end">{{ f.cantidad }}</td><td class="text-end">{{ f.total|pesos }}</td>
+    <td><span class="barra-pct" style="width:{{ (f.porcentaje * 1.2)|round(0) }}px"></span> {{ f.porcentaje|string|replace('.', ',') }} %</td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted">No hay ventas pagadas en el periodo seleccionado.</td></tr>{% endfor %}
+  {% if filas %}<tr class="fw-bold"><td colspan="3">Total</td><td class="text-end">{{ filas|sum(attribute='cantidad') }}</td><td class="text-end">{{ total|pesos }}</td><td></td></tr>{% endif %}
+</table></div>
+<p class="small text-muted">Fuente: vista vw_productos_vendidos (solo pedidos pagados y no cancelados).</p>
+{% endblock %}

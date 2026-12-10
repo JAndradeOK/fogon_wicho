@@ -1,0 +1,58 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Registrar pago{% endblock %}
+{% block contenido %}
+<div style="max-width:520px" class="mx-auto">
+  <h1 class="h4 titulo">Registrar pago <small class="text-muted fs-6">(Diseño #5 y #5.1)</small></h1>
+  {% include "m05_pedidos/_resumen.html" %}
+  {% if pendientes %}
+  <div class="alert alert-warning mt-3">Este pedido tiene una transferencia registrada que aún no se ha verificado ({{ pendientes[0].referencia }}). La administradora debe confirmarla en la pantalla de pagos.</div>
+  {% elif p.estado_pago == 'PAGADO' or p.estado == 'CANCELADO' %}
+  <div class="alert alert-success mt-3">Este pedido no tiene saldo pendiente.</div>
+  {% else %}
+  <form method="post" class="card tarjeta mt-3" id="formPago"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2"><b>Total a pagar</b><b class="fs-4 text-fogon" id="saldo" data-valor="{{ saldo|int }}">{{ saldo|pesos }}</b></div>
+    <label class="form-label fw-semibold">Método de pago *</label>
+    <div class="btn-group w-100 mb-3" role="group">
+      <input type="radio" class="btn-check" name="id_metodo" id="mEfe" value="1" checked><label class="btn btn-outline-danger" for="mEfe"><i class="bi bi-cash"></i> Efectivo</label>
+      <input type="radio" class="btn-check" name="id_metodo" id="mTra" value="2"><label class="btn btn-outline-danger" for="mTra"><i class="bi bi-phone"></i> Transferencia</label>
+    </div>
+    <div id="bloqueEfe">
+      <label class="form-label fw-semibold">Valor recibido *</label>
+      <input name="recibido" id="recibido" class="form-control form-control-lg fw-bold" inputmode="numeric" placeholder="$ 0">
+      <div class="d-flex flex-wrap gap-1 mt-2">{% for b in [saldo|int, 20000, 50000, 100000] if b >= saldo %}<button type="button" class="btn btn-sm btn-light border billete" data-v="{{ b }}">{{ b|pesos }}</button>{% endfor %}</div>
+      <div class="d-flex justify-content-between align-items-center bg-warning-subtle rounded p-2 mt-3"><b>Cambio a entregar</b><b class="fs-5 text-success" id="cambio">$0</b></div>
+    </div>
+    <div id="bloqueTra" class="d-none">
+      <label class="form-label fw-semibold">Entidad</label>
+      <select name="entidad" class="form-select mb-2"><option>Nequi</option><option>Daviplata</option><option>Bancolombia</option><option>Otra</option></select>
+      <label class="form-label fw-semibold">Referencia o número de comprobante *</label>
+      <input name="referencia" class="form-control mb-2" placeholder="Ej.: M 8823 4410">
+      {% if nivel == 1 %}
+      <div class="form-check bg-light rounded p-2 ps-5"><input class="form-check-input" type="checkbox" name="verificado" value="1" id="chkVer">
+        <label class="form-check-label small" for="chkVer">Confirmo que revisé la app bancaria del restaurante y el dinero <b>ya ingresó</b> a la cuenta.</label></div>
+      {% endif %}
+      <div class="alert alert-info small mt-2 mb-0">Un comprobante mostrado por el cliente no se toma como pago recibido. {% if nivel != 1 %}La transferencia quedará PENDIENTE hasta que la administradora la verifique.{% else %}Si no marca la casilla, el pedido queda con pago PENDIENTE.{% endif %}</div>
+    </div>
+    <button class="btn btn-success btn-lg w-100 mt-3">Confirmar pago</button>
+  </div></form>
+  {% endif %}
+  <a class="btn btn-light w-100 mt-2" href="{{ url_for('pagos.lista') }}">Volver</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const f = document.getElementById('formPago');
+if (f) {
+  const saldo = parseInt(document.getElementById('saldo').dataset.valor);
+  const rec = document.getElementById('recibido');
+  const num = s => parseInt((s || '').replace(/\D/g, '')) || 0;
+  const pintar = () => { const c = num(rec.value) - saldo; document.getElementById('cambio').textContent = c >= 0 ? '$' + c.toLocaleString('es-CO') : 'Falta $' + (-c).toLocaleString('es-CO'); };
+  rec.addEventListener('input', () => { const v = num(rec.value); rec.value = v ? '$ ' + v.toLocaleString('es-CO') : ''; pintar(); });
+  document.querySelectorAll('.billete').forEach(b => b.onclick = () => { rec.value = '$ ' + parseInt(b.dataset.v).toLocaleString('es-CO'); pintar(); });
+  f.querySelectorAll('[name=id_metodo]').forEach(r => r.onchange = () => {
+    const efe = document.getElementById('mEfe').checked;
+    document.getElementById('bloqueEfe').classList.toggle('d-none', !efe); document.getElementById('bloqueTra').classList.toggle('d-none', efe);
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Editar pedido {{ p.id_pedido|num }}{% endblock %}
+{% block contenido %}
+<div style="max-width:520px" class="mx-auto">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 titulo mb-0">Editar pedido {{ p.id_pedido|num }}</h1>
+    <span>{% include "m05_pedidos/_estado.html" %}</span>
+  </div>
+
+  <div class="alert alert-info small py-2">
+    <i class="bi bi-info-circle"></i>
+    Aquí puede cambiar los datos generales del pedido. Para modificar los productos use
+    <a href="{{ url_for('pedidos.agregar_items', id_pedido=p.id_pedido) }}">Agregar productos</a>
+    o los botones + / − en el detalle.
+  </div>
+
+  <div class="card tarjeta mb-3">
+    <div class="card-body">
+      <div class="small text-muted mb-2">
+        {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }} ·
+        {{ p.fecha_hora.strftime('%d/%m/%Y') }} {{ p.fecha_hora|hora }}
+      </div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% if p.mesa %}
+    <div class="mb-3">
+      <label class="form-label">Número de personas</label>
+      <input type="number" name="personas" class="form-control" min="1"
+             value="{{ p.num_personas or 1 }}">
+    </div>
+    {% endif %}
+    <div class="mb-3">
+      <label class="form-label">{{ 'Referencia del cliente' if p.mesa else 'Nombre del cliente' }}</label>
+      <input type="text" name="nombre" class="form-control"
+             value="{{ p.nombre_cliente or '' }}"
+             {% if not p.mesa %}required{% endif %}
+             placeholder="Opcional">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Observación general</label>
+      <input type="text" name="obs" class="form-control"
+             value="{{ p.observacion or '' }}"
+             placeholder="Ej.: traer los jugos primero">
+    </div>
+    <div class="d-grid gap-2">
+      <button type="submit" class="btn btn-fogon"><i class="bi bi-check2-circle"></i> Guardar cambios</button>
+      <a href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}" class="btn btn-light">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

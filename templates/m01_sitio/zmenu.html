@@ -1,0 +1,51 @@
+{# Menú de nivel 1 según el rol del usuario #}
+<nav class="navbar navbar-expand-xl navbar-dark barra sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="{{ url_for('inicio') }}"><i class="bi bi-fire"></i> FOGÓN WICHO</a>
+    <span class="badge rounded-pill pill-jornada d-xl-none">{{ jornada_sesion }}</span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menuPrincipal">
+      <ul class="navbar-nav me-auto">
+        {% if nivel in (1, 2) %}
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('mesas.mapa') }}"><i class="bi bi-grid-3x3-gap"></i> Mesas</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('pedidos.lista') }}"><i class="bi bi-receipt"></i> Pedidos</a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('pedidos.listos') }}"><i class="bi bi-bell"></i> Listos <span class="badge bg-success d-none" id="badgeListos"></span></a></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('pagos.lista') }}"><i class="bi bi-cash-coin"></i> Pagos</a></li>
+        {% endif %}
+        {% if nivel in (1, 3, 4) %}
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('cocina.panel') }}"><i class="bi bi-egg-fried"></i> Cocina</a></li>
+        {% endif %}
+        {% if nivel == 1 %}
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('cierre.cierre') }}"><i class="bi bi-safe"></i> Cierre de caja</a></li>
+        <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-bar-chart"></i> Reportes</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url_for('cierre.reporte', fecha=ahora.date().isoformat()) }}">Reporte de cierre</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('cierre.productos') }}">Productos vendidos</a></li>
+          </ul></li>
+        <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-gear"></i> Administración</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{{ url_for('productos.lista') }}">Menú y productos</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('empleados.lista') }}">Empleados</a></li>
+          </ul></li>
+        {% endif %}
+      </ul>
+      <ul class="navbar-nav">
+        <li class="nav-item dropdown"><a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><span class="badge rounded-pill pill-jornada">{{ jornada_sesion }}</span></a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{{ url_for('login.cambiar_jornada', id_jornada=1) }}">Almuerzo (11:00 a. m. – 3:00 p. m.)</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('login.cambiar_jornada', id_jornada=2) }}">Noche (6:30 p. m. – 10:00 p. m.)</a></li>
+          </ul></li>
+        <li class="nav-item"><span class="nav-link text-white-50"><i class="bi bi-person-circle"></i> {{ usuario }}</span></li>
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('login.salir') }}"><i class="bi bi-box-arrow-right"></i> Salir</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+{% if nivel == 2 %}
+<nav class="nav-inferior d-lg-none">
+  <a href="{{ url_for('mesas.mapa') }}"><i class="bi bi-grid-3x3-gap"></i>Mesas</a>
+  <a href="{{ url_for('pedidos.lista') }}"><i class="bi bi-receipt"></i>Pedidos</a>
+  <a href="{{ url_for('pedidos.listos') }}"><i class="bi bi-bell"></i>Listos <span class="badge bg-success d-none" id="badgeListos2"></span></a>
+  <a href="{{ url_for('pagos.lista') }}"><i class="bi bi-cash-coin"></i>Pagos</a>
+</nav>
+{% endif %}

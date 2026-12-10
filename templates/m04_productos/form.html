@@ -1,0 +1,18 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Producto{% endblock %}
+{% block contenido %}
+<form method="post" class="card tarjeta mx-auto" style="max-width:640px"><div class="card-body">
+  <h1 class="h5 titulo">{{ 'Editar producto' if producto else 'Nuevo producto' }} <small class="text-muted fs-6">(Diseño #3.1)</small></h1>
+  {% for e in errores %}<div class="alert alert-danger py-2 small">{{ e }}</div>{% endfor %}
+  <label class="form-label fw-semibold">Nombre del producto *</label><input name="nombre" class="form-control mb-2" value="{{ d.nombre or '' }}" required>
+  <div class="row g-2">
+    <div class="col-md-6"><label class="form-label fw-semibold">Categoría *</label><select name="id_categoria" class="form-select">{% for c in categorias %}<option value="{{ c.id_categoria }}" {{ 'selected' if d.id_categoria == c.id_categoria }}>{{ c.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label fw-semibold">Jornada *</label><select name="id_jornada" class="form-select"><option value="">Ambas</option>{% for j in jornadas %}<option value="{{ j.id_jornada }}" {{ 'selected' if d.id_jornada|string == j.id_jornada|string }}>{{ j.nombre }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label fw-semibold">Precio (COP) *</label><input name="precio" class="form-control" inputmode="numeric" value="{{ (d.precio|int) if d.precio else '' }}" required></div>
+    <div class="col-md-6"><label class="form-label fw-semibold">¿Lo prepara el parrillero?</label><select name="es_parrilla" class="form-select"><option value="0">No</option><option value="1" {{ 'selected' if d.es_parrilla }}>Sí</option></select></div>
+  </div>
+  <label class="form-label fw-semibold mt-2">Descripción</label><input name="descripcion" class="form-control" value="{{ d.descripcion or '' }}">
+  <div class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" name="disponible" id="disp" {{ 'checked' if d.disponible }}><label class="form-check-label" for="disp">Disponible para la venta</label></div>
+  <div class="d-flex gap-2 justify-content-end mt-3"><a class="btn btn-secondary" href="{{ url_for('productos.lista') }}">Cancelar</a><button class="btn btn-fogon">Guardar producto</button></div>
+</div></form>
+{% endblock %}

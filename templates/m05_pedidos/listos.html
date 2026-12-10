@@ -1,0 +1,19 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Pedidos listos{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="20">{% endblock %}
+{% block contenido %}
+<h1 class="h4 titulo">Pedidos listos <small class="text-muted fs-6">(Diseño #8 · se actualiza cada 20 s)</small></h1>
+{% set listos = pedidos|selectattr('estado', 'equalto', 'LISTO')|list %}
+{% for p in listos %}
+<div class="card tarjeta border-success border-2 mb-2"><div class="card-body">
+  <div class="d-flex justify-content-between"><b class="fs-5">{{ p.id_pedido|num }} · {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }}</b><span class="badge bg-success">LISTO</span></div>
+  <div class="small text-muted">{{ p.num_personas or '' }}{{ ' personas · ' if p.num_personas }}{{ p.nombre_cliente or '' }}</div>
+  <form method="post" action="{{ url_for('pedidos.entregar', id_pedido=p.id_pedido) }}" class="mt-2"><button class="btn btn-success w-100">Marcar como entregado</button></form>
+</div></div>
+{% else %}<div class="alert alert-light">No hay pedidos listos en este momento.</div>{% endfor %}
+<h2 class="h6 mt-4 text-muted">En cocina</h2>
+{% for p in pedidos if p.estado != 'LISTO' %}
+<div class="card tarjeta mb-2"><div class="card-body py-2 d-flex justify-content-between">
+  <b>{{ p.id_pedido|num }} · {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }}</b><span>{% include "m05_pedidos/_estado.html" %}</span></div></div>
+{% endfor %}
+{% endblock %}

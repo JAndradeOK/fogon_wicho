@@ -1,0 +1,21 @@
+<div class="card tarjeta"><div class="card-body">
+  <div class="d-flex justify-content-between"><b>Pedido {{ p.id_pedido|num }} · {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }}</b><span>{% include "m05_pedidos/_estado.html" %}</span></div>
+  <div class="small text-muted mb-2">{{ p.fecha_hora.strftime('%d/%m/%Y') }} {{ p.fecha_hora|hora }} · {{ p.mesera }} · {{ p.jornada }}{% if p.nombre_cliente %} · Cliente: {{ p.nombre_cliente }}{% endif %}</div>
+  <table class="table table-sm mb-1">
+    {% for d in p.detalle %}
+    <tr><td>{{ d.cantidad }} × {{ d.nombre }}{% if d.modificaciones %}<div class="small {{ 'text-warning-emphasis fw-bold' if 'AGOTADO' in d.modificaciones else 'text-danger' }}">• {{ d.modificaciones }}</div>{% endif %}</td>
+      <td class="text-end">{{ d.subtotal|pesos }}</td>
+      {% if quitar and p.estado in ('REGISTRADO','EN_PREPARACION') and p.detalle|length > 1 %}
+      <td class="text-end" style="width:1%"><form method="post" action="{{ url_for('pedidos.quitar', id_detalle=d.id_detalle) }}" data-confirm="¿Quitar {{ d.nombre }} del pedido?"><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-circle"></i></button></form></td>{% endif %}
+    </tr>
+    {% endfor %}
+    <tr class="table-light"><th>Total</th><th class="text-end text-fogon">{{ p.total|pesos }}</th>{% if quitar %}<th></th>{% endif %}</tr>
+    {% if p.pagado and p.pagado > 0 %}
+    <tr class="text-success small"><td>Pagado</td><td class="text-end">{{ p.pagado|pesos }}</td>{% if quitar %}<td></td>{% endif %}</tr>
+    {% if p.total - p.pagado > 0 %}
+    <tr class="text-danger small"><td>Pendiente</td><td class="text-end">{{ (p.total - p.pagado)|pesos }}</td>{% if quitar %}<td></td>{% endif %}</tr>
+    {% endif %}
+    {% endif %}
+  </table>
+  {% if p.observacion %}<div class="small">Observación: {{ p.observacion }}</div>{% endif %}
+</div></div>

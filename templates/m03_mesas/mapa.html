@@ -1,0 +1,68 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Mesas{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="h4 mb-0 titulo">Estado de las mesas <small class="text-muted fs-6">(Diseño #2)</small></h1>
+  <span class="text-muted small">{{ libres }} disponibles · {{ ocupadas }} ocupadas</span>
+</div>
+<div class="small mb-3"><span class="leyenda bg-disp"></span> Disponible <span class="leyenda bg-ocup ms-3"></span> Ocupada</div>
+<div class="row g-3">
+  {% for m in mesas %}
+  <div class="col-4 col-md-3 col-xl-2">
+    {% if m.estado == 'DISPONIBLE' %}
+    <button class="mesa bg-disp w-100" data-bs-toggle="modal" data-bs-target="#modalAsignar"
+            data-mesa="{{ m.id_mesa }}" data-numero="{{ m.numero }}" data-capacidad="{{ m.capacidad }}">
+      Mesa {{ m.numero }}<small>{{ m.capacidad }} puestos</small></button>
+    {% else %}
+    <a class="mesa bg-ocup w-100" href="{{ url_for('mesas.detalle', id_mesa=m.id_mesa) }}">
+      Mesa {{ m.numero }}<small>{% if m.pedidos %}{{ m.pedidos }} · {{ m.personas or '?' }} pers.{% else %}Asignada, sin pedido{% endif %}</small></a>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <div class="col-4 col-md-3 col-xl-2">
+    <a class="mesa bg-llevar w-100" href="{{ url_for('pedidos.nuevo', llevar=1) }}">Para llevar<small>Sin mesa</small></a>
+  </div>
+</div>
+<div class="alert alert-info small mt-3 mb-0">Toque una mesa verde para asignarla. Toque una mesa roja para ver sus pedidos, agregar otro pedido o cambiar de mesa.</div>
+
+{% if nivel == 1 %}
+<form method="post" action="{{ url_for('mesas.agregar') }}" class="row g-2 align-items-end mt-3" style="max-width:420px">
+  <div class="col"><label class="form-label small">Nueva mesa N.º</label><input name="numero" type="number" min="1" class="form-control" required></div>
+  <div class="col"><label class="form-label small">Capacidad</label><input name="capacidad" type="number" min="1" value="4" class="form-control"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Agregar mesa</button></div>
+</form>
+{% endif %}
+
+<div class="modal fade" id="modalAsignar" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="post" action="{{ url_for('mesas.asignar') }}">
+    <div class="modal-header"><h5 class="modal-title titulo">Asignar <span id="mTitulo"></span> <small class="text-muted fs-6">(Diseño #2.1)</small></h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <input type="hidden" name="id_mesa" id="mId">
+      <p class="small text-muted mb-2">Capacidad: <span id="mCap"></span> personas · <span class="badge bg-success">DISPONIBLE</span></p>
+      <label class="form-label fw-semibold">Número de personas *</label>
+      <div class="input-group mb-3" style="max-width:180px">
+        <button type="button" class="btn btn-outline-secondary" data-paso="-1" data-objetivo="mPers">−</button>
+        <input name="personas" id="mPers" type="number" min="1" value="2" class="form-control text-center fw-bold">
+        <button type="button" class="btn btn-fogon" data-paso="1" data-objetivo="mPers">+</button>
+      </div>
+      <label class="form-label fw-semibold">Nombre o referencia del cliente (opcional)</label>
+      <input name="nombre" class="form-control mb-3" placeholder="Ej.: señor de camisa azul">
+      <label class="form-label fw-semibold">Observación</label>
+      <input name="obs" class="form-control" placeholder="Ej.: esperan a una persona más">
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+      <button class="btn btn-success">Asignar y tomar pedido</button></div>
+  </form></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('modalAsignar').addEventListener('show.bs.modal', e => {
+  const b = e.relatedTarget;
+  document.getElementById('mId').value = b.dataset.mesa;
+  document.getElementById('mTitulo').textContent = 'Mesa ' + b.dataset.numero;
+  document.getElementById('mCap').textContent = b.dataset.capacidad;
+});
+</script>
+{% endblock %}

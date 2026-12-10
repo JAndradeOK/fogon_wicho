@@ -1,0 +1,166 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Pedido {{ p.id_pedido|num }}{% endblock %}
+{% block contenido %}
+<div style="max-width:600px" class="mx-auto">
+
+  {# Cabecera del pedido #}
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+    <div>
+      <h1 class="h4 titulo mb-0">Pedido {{ p.id_pedido|num }}</h1>
+      <div class="small text-muted">
+        {{ p.fecha_hora.strftime('%d/%m/%Y') }} {{ p.fecha_hora|hora }} · {{ p.mesera }} · {{ p.jornada }}
+        {% if p.nombre_cliente %} · <strong>{{ p.nombre_cliente }}</strong>{% endif %}
+      </div>
+    </div>
+    <div>{% include "m05_pedidos/_estado.html" %}</div>
+  </div>
+
+  {# Tarjeta de ubicación y datos #}
+  <div class="card tarjeta mb-3">
+    <div class="card-body py-2">
+      <div class="row g-2 small">
+        <div class="col-6"><span class="text-muted">Tipo:</span> {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }}</div>
+        {% if p.num_personas %}<div class="col-6"><span class="text-muted">Personas:</span> {{ p.num_personas }}</div>{% endif %}
+        {% if p.observacion %}<div class="col-12"><span class="text-muted">Obs:</span> {{ p.observacion }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Tabla de items con control de cantidad y quitar #}
+  <div class="card tarjeta mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+      <span class="fw-bold">Productos</span>
+      {% if p.estado in ('REGISTRADO', 'EN_PREPARACION') %}
+        <a href="{{ url_for('pedidos.agregar_items', id_pedido=p.id_pedido) }}" class="btn btn-sm btn-outline-success">
+          <i class="bi bi-plus-circle"></i> Agregar productos
+        </a>
+      {% endif %}
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        {% for d in p.detalle %}
+        <tr>
+          <td class="ps-3">
+            {{ d.nombre }}
+            {% if d.modificaciones %}
+              <div class="small {{ 'text-warning-emphasis fw-bold' if 'AGOTADO' in d.modificaciones else 'text-danger' }}">
+                • {{ d.modificaciones }}
+              </div>
+            {% endif %}
+          </td>
+          <td class="text-center align-middle" style="width:130px">
+            {% if p.estado in ('REGISTRADO', 'EN_PREPARACION') %}
+            <form method="post" action="{{ url_for('pedidos.actualizar_cantidad', id_detalle=d.id_detalle) }}"
+                  class="d-flex align-items-center gap-1 cantidad-form">
+              <button type="submit" name="cantidad" value="{{ d.cantidad - 1 }}"
+                      class="btn btn-outline-secondary btn-sm px-2 py-0"
+                      {% if d.cantidad <= 1 or p.detalle|length <= 1 %}disabled title="Use 'Quitar' para eliminar el último producto"{% endif %}>−</button>
+              <span class="fw-bold px-1">{{ d.cantidad }}</span>
+              <button type="submit" name="cantidad" value="{{ d.cantidad + 1 }}"
+                      class="btn btn-outline-secondary btn-sm px-2 py-0">+</button>
+            </form>
+            {% else %}
+              <span class="fw-bold">{{ d.cantidad }}</span>
+            {% endif %}
+          </td>
+          <td class="text-end align-middle pe-2">{{ d.subtotal|pesos }}</td>
+          <td class="text-end align-middle pe-2" style="width:1%">
+            {% if p.estado in ('REGISTRADO', 'EN_PREPARACION') and p.detalle|length > 1 %}
+            <form method="post" action="{{ url_for('pedidos.quitar', id_detalle=d.id_detalle) }}"
+                  data-confirm="¿Quitar {{ d.nombre }} del pedido?">
+              <button class="btn btn-sm btn-link text-danger p-0" title="Quitar"><i class="bi bi-x-circle"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        <tr class="table-light">
+          <th class="ps-3">Total</th>
+          <th></th>
+          <th class="text-end text-fogon pe-2">{{ p.total|pesos }}</th>
+          <th></th>
+        </tr>
+        {% if p.pagado and p.pagado > 0 %}
+        <tr class="text-success small">
+          <td class="ps-3">Pagado</td>
+          <td></td>
+          <td class="text-end pe-2">{{ p.pagado|pesos }}</td>
+          <td></td>
+        </tr>
+        {% if p.total - p.pagado > 0 %}
+        <tr class="text-danger small">
+          <td class="ps-3">Pendiente</td>
+          <td></td>
+          <td class="text-end pe-2">{{ (p.total - p.pagado)|pesos }}</td>
+          <td></td>
+        </tr>
+        {% endif %}
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  {# Acciones principales #}
+  <div class="d-grid gap-2 mb-3">
+    {% if p.estado in ('REGISTRADO', 'EN_PREPARACION') %}
+    <a href="{{ url_for('pedidos.editar', id_pedido=p.id_pedido) }}" class="btn btn-outline-primary">
+      <i class="bi bi-pencil-square"></i> Editar datos del pedido
+    </a>
+    {% endif %}
+    {% if p.estado == 'LISTO' %}
+    <form method="post" action="{{ url_for('pedidos.entregar', id_pedido=p.id_pedido) }}">
+      <button class="btn btn-success w-100"><i class="bi bi-check2-circle"></i> Marcar como entregado</button>
+    </form>
+    {% endif %}
+    {% if p.estado_pago == 'PENDIENTE' and p.estado not in ('CANCELADO',) %}
+    <a class="btn btn-fogon" href="{{ url_for('pagos.registrar', id_pedido=p.id_pedido) }}">
+      <i class="bi bi-cash-coin"></i> Registrar pago
+    </a>
+    {% endif %}
+    {% if nivel == 1 and p.estado not in ('ENTREGADO', 'CANCELADO') %}
+    <form method="post" action="{{ url_for('pedidos.cancelar', id_pedido=p.id_pedido) }}"
+          data-confirm="¿Cancelar el pedido {{ p.id_pedido|num }}? Esta acción no se puede deshacer.">
+      <button class="btn btn-outline-danger w-100"><i class="bi bi-x-circle"></i> Cancelar pedido</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {# Historial de estados (acordeón) #}
+  {% if historial %}
+  <div class="accordion mb-3" id="acordeonHistorial">
+    <div class="accordion-item">
+      <h2 class="accordion-header">
+        <button class="accordion-button collapsed py-2 small" type="button"
+                data-bs-toggle="collapse" data-bs-target="#colHistorial">
+          <i class="bi bi-clock-history me-2"></i> Historial de estados
+        </button>
+      </h2>
+      <div id="colHistorial" class="accordion-collapse collapse">
+        <div class="accordion-body p-0">
+          <table class="table table-sm mb-0">
+            {% for h in historial %}
+            <tr>
+              <td class="ps-3 small">{{ h.fecha_hora.strftime('%d/%m %H:%M') }}</td>
+              <td class="small">
+                <span class="badge
+                  {% if h.estado == 'REGISTRADO' %}bg-secondary
+                  {% elif h.estado == 'EN_PREPARACION' %}bg-warning text-dark
+                  {% elif h.estado == 'LISTO' %}bg-success
+                  {% elif h.estado == 'ENTREGADO' %}bg-primary
+                  {% else %}bg-danger{% endif %}">
+                  {{ h.estado|replace('_', ' ')|title }}
+                </span>
+              </td>
+              <td class="small text-muted pe-3">{{ h.empleado }}</td>
+            </tr>
+            {% endfor %}
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <a class="btn btn-light w-100" href="{{ url_for('pedidos.lista') }}"><i class="bi bi-arrow-left"></i> Volver a pedidos</a>
+</div>
+{% endblock %}

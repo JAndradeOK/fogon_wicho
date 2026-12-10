@@ -1,0 +1,14 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Pedido enviado{% endblock %}
+{% block contenido %}
+<div style="max-width:520px" class="mx-auto">
+  <div class="alert alert-success text-center py-4"><div class="display-6"><i class="bi bi-check-circle"></i></div>
+    <b class="fs-5">Pedido {{ p.id_pedido|num }} enviado a cocina</b>
+    <div class="small">Estado: {{ p.estado }} · {{ p.fecha_hora|hora }} <span class="text-muted">(Diseño #4.1)</span></div></div>
+  {% include "m05_pedidos/_resumen.html" %}
+  <div class="d-grid gap-2 mt-3">
+    {% if p.mesa %}<a class="btn btn-outline-danger" href="{{ url_for('pedidos.nuevo', mesa=p.id_mesa) }}">Agregar más productos (nuevo pedido a la mesa)</a>{% endif %}
+    <a class="btn btn-fogon" href="{{ url_for('mesas.mapa') }}">Volver a mesas</a>
+  </div>
+</div>
+{% endblock %}

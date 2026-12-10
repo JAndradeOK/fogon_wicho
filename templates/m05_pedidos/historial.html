@@ -1,0 +1,52 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Historial · {{ p.id_pedido|num }}{% endblock %}
+{% block contenido %}
+<div style="max-width:520px" class="mx-auto">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 titulo mb-0">
+      <i class="bi bi-clock-history"></i> Historial · Pedido {{ p.id_pedido|num }}
+    </h1>
+    <span>{% include "m05_pedidos/_estado.html" %}</span>
+  </div>
+
+  <div class="card tarjeta mb-3">
+    <div class="card-body py-2 small text-muted">
+      {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }} ·
+      {{ p.fecha_hora.strftime('%d/%m/%Y') }} {{ p.fecha_hora|hora }} ·
+      {% if p.nombre_cliente %}{{ p.nombre_cliente }} · {% endif %}
+      {{ p.mesera }}
+    </div>
+  </div>
+
+  <div class="card tarjeta">
+    <div class="list-group list-group-flush">
+      {% for h in historial %}
+      <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+        <div>
+          <span class="badge
+            {% if h.estado == 'REGISTRADO' %}bg-secondary
+            {% elif h.estado == 'EN_PREPARACION' %}bg-warning text-dark
+            {% elif h.estado == 'LISTO' %}bg-success
+            {% elif h.estado == 'ENTREGADO' %}bg-primary
+            {% else %}bg-danger{% endif %} me-2">
+            {{ h.estado|replace('_', ' ')|title }}
+          </span>
+          <span class="small text-muted">{{ h.empleado }}</span>
+        </div>
+        <div class="small text-muted">
+          {{ h.fecha_hora.strftime('%d/%m/%Y %H:%M') }}
+        </div>
+      </div>
+      {% else %}
+      <div class="list-group-item text-muted small">Sin historial registrado.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="mt-3">
+    <a class="btn btn-light w-100" href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}">
+      <i class="bi bi-arrow-left"></i> Volver al detalle
+    </a>
+  </div>
+</div>
+{% endblock %}

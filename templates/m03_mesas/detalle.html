@@ -1,0 +1,29 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Mesa {{ mesa.numero }}{% endblock %}
+{% block contenido %}
+<h1 class="h4 titulo">Mesa {{ mesa.numero }} <span class="badge {{ 'bg-danger' if mesa.estado == 'OCUPADA' else 'bg-success' }} fs-6">{{ mesa.estado }}</span></h1>
+{% for p in pedidos %}
+<a href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}" class="card tarjeta mb-2 text-decoration-none text-reset">
+  <div class="card-body d-flex justify-content-between align-items-center">
+    <div><b>Pedido {{ p.id_pedido|num }}</b> · {{ p.fecha_hora|hora }}<div class="small text-muted">{{ p.num_personas or '?' }} personas · {{ p.mesera }}</div></div>
+    <div class="text-end">{% include "m05_pedidos/_estado.html" %}<div class="fw-bold">{{ p.total|pesos }}</div></div>
+  </div></a>
+{% else %}
+<div class="alert alert-warning">La mesa está asignada pero todavía no tiene pedido.</div>
+{% endfor %}
+<div class="d-grid gap-2 mt-3" style="max-width:480px">
+  <a class="btn btn-fogon" href="{{ url_for('pedidos.nuevo', mesa=mesa.id_mesa) }}"><i class="bi bi-plus-circle"></i> {{ 'Agregar otro pedido a la mesa' if pedidos else 'Tomar pedido' }}</a>
+  {% if pedidos and libres %}
+  <form method="post" action="{{ url_for('mesas.cambiar') }}" class="input-group">
+    <select name="id_pedido" class="form-select">{% for p in pedidos %}<option value="{{ p.id_pedido }}">Pedido {{ p.id_pedido|num }}</option>{% endfor %}</select>
+    <select name="id_mesa" class="form-select">{% for m in libres %}<option value="{{ m.id_mesa }}">a Mesa {{ m.numero }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-secondary">Cambiar de mesa</button>
+  </form>
+  {% endif %}
+  {% if not pedidos %}
+  <form method="post" action="{{ url_for('mesas.liberar', id_mesa=mesa.id_mesa) }}" data-confirm="¿Liberar la Mesa {{ mesa.numero }}?">
+    <button class="btn btn-outline-danger w-100">Liberar mesa</button></form>
+  {% endif %}
+  <a class="btn btn-light" href="{{ url_for('mesas.mapa') }}">Volver a mesas</a>
+</div>
+{% endblock %}

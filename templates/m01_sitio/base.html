@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>{% include "m01_sitio/zhead.html" %}{% block head %}{% endblock %}</head>
+<body class="{% block clase_body %}{% endblock %}">
+{% if session.xlogin %}{% include "m01_sitio/zmenu.html" %}{% endif %}
+<main class="container-fluid py-3 contenido">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in mensajes %}<div class="flash" data-cat="{{ cat }}" hidden>{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+{% include "m01_sitio/zpie.html" %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

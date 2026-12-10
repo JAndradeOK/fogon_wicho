@@ -1,0 +1,73 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Pedidos{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="h4 titulo mb-0">Pedidos</h1>
+  <a class="btn btn-sm btn-fogon" href="{{ url_for('pedidos.nuevo', llevar=1) }}"><i class="bi bi-bag"></i> Para llevar</a>
+</div>
+
+{# Barra de búsqueda y filtro de fecha #}
+<form method="get" class="row g-2 mb-3">
+  {% if estado %}<input type="hidden" name="estado" value="{{ estado }}">{% endif %}
+  <div class="col-sm">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="text" name="buscar" class="form-control" placeholder="# pedido, cliente o mesa…" value="{{ buscar or '' }}">
+    </div>
+  </div>
+  <div class="col-sm-auto">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+      <input type="date" name="fecha" class="form-control" value="{{ fecha or '' }}">
+    </div>
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-sm btn-secondary">Filtrar</button>
+    {% if buscar or fecha %}<a href="{{ url_for('pedidos.lista', estado=estado or None) }}" class="btn btn-sm btn-outline-secondary">✕</a>{% endif %}
+  </div>
+</form>
+
+{# Tabs de estado #}
+<div class="nav nav-pills gap-1 mb-3 flex-nowrap overflow-auto small">
+  {% for e, n in [('', 'Todos'), ('REGISTRADO', 'Registrados'), ('EN_PREPARACION', 'En preparación'), ('LISTO', 'Listos'), ('ENTREGADO', 'Entregados'), ('CANCELADO', 'Cancelados')] %}
+  <a class="nav-link {{ 'active' if (estado or '') == e }}"
+     href="{{ url_for('pedidos.lista', estado=e or None, fecha=fecha or None, buscar=buscar or None) }}">{{ n }}</a>
+  {% endfor %}
+</div>
+
+{% for p in pedidos %}
+<div class="card tarjeta mb-2">
+  <div class="card-body py-2">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+      <div>
+        <a href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}" class="fw-bold text-decoration-none text-reset">
+          {{ p.id_pedido|num }} · {{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }}
+        </a>
+        <div class="small text-muted">{{ p.fecha_hora|hora }} · {{ p.mesera }}{% if p.nombre_cliente %} · {{ p.nombre_cliente }}{% endif %}</div>
+      </div>
+      <div class="text-end">
+        {% include "m05_pedidos/_estado.html" %}
+        <div class="fw-bold">{{ p.total|pesos }}</div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-2 flex-wrap">
+      <a href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i> Ver</a>
+      {% if p.estado in ('REGISTRADO', 'EN_PREPARACION') %}
+        <a href="{{ url_for('pedidos.editar', id_pedido=p.id_pedido) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>
+        <a href="{{ url_for('pedidos.agregar_items', id_pedido=p.id_pedido) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-plus-circle"></i> Agregar</a>
+      {% endif %}
+      {% if p.estado == 'LISTO' %}
+        <form method="post" action="{{ url_for('pedidos.entregar', id_pedido=p.id_pedido) }}" class="d-inline">
+          <button class="btn btn-sm btn-success"><i class="bi bi-check2"></i> Entregar</button>
+        </form>
+      {% endif %}
+      {% if p.estado_pago == 'PENDIENTE' and p.estado not in ('CANCELADO',) %}
+        <a href="{{ url_for('pagos.registrar', id_pedido=p.id_pedido) }}" class="btn btn-sm btn-fogon"><i class="bi bi-cash-coin"></i> Cobrar</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-light">No hay pedidos{% if buscar %} para «{{ buscar }}»{% endif %}{% if fecha %} en {{ fecha }}{% endif %}.</div>
+{% endfor %}
+{% endblock %}

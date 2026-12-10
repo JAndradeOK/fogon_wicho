@@ -1,0 +1,127 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Agregar productos · {{ p.id_pedido|num }}{% endblock %}
+{% block contenido %}
+<form method="post" id="formAgregar" class="pb-5 mb-5">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+    <div>
+      <h1 class="h4 titulo mb-0">
+        Agregar productos · Pedido {{ p.id_pedido|num }}
+        <span class="badge bg-secondary fs-6">{{ 'Mesa ' ~ p.mesa if p.mesa else 'Para llevar' }}</span>
+      </h1>
+      <div class="small text-muted">{{ usuario }} · {{ p.jornada }}</div>
+    </div>
+    <a href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}" class="btn btn-sm btn-outline-secondary">Cancelar</a>
+  </div>
+
+  {# Resumen actual del pedido #}
+  <div class="card tarjeta mb-3">
+    <div class="card-header py-2 small fw-bold">Productos actuales</div>
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        {% for d in p.detalle %}
+        <tr>
+          <td class="ps-3 small">{{ d.cantidad }} × {{ d.nombre }}</td>
+          <td class="text-end small pe-3">{{ d.subtotal|pesos }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="table-light">
+          <th class="ps-3 small">Total actual</th>
+          <th class="text-end small pe-3 text-fogon">{{ p.total|pesos }}</th>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <p class="text-muted small mb-2">Seleccione los productos a agregar:</p>
+
+  {# Tabs de categoría #}
+  <div class="nav nav-pills gap-1 my-2 flex-nowrap overflow-auto" id="tabsCat">
+    <button type="button" class="nav-link active" data-cat="">Todos</button>
+    {% for c in categorias %}
+    <button type="button" class="nav-link" data-cat="{{ c }}">{{ c }}</button>
+    {% endfor %}
+  </div>
+
+  {% for pr in menu %}
+  <div class="prod card mb-2" data-cat="{{ pr.categoria }}" data-precio="{{ pr.precio|int }}" data-nombre="{{ pr.nombre }}">
+    <div class="card-body py-2 d-flex align-items-center justify-content-between gap-2">
+      <div class="flex-grow-1">
+        {{ pr.nombre }}
+        {% if pr.es_parrilla %}<span class="badge bg-warning-subtle text-warning-emphasis">Parrilla</span>{% endif %}
+        <div class="small text-muted">{{ pr.precio|pesos }}</div>
+      </div>
+      <div class="input-group input-group-sm cantidad" style="width:118px">
+        <button type="button" class="btn btn-outline-secondary" data-paso="-1" data-objetivo="c{{ pr.id_producto }}">−</button>
+        <input type="number" min="0" value="0" name="cant_{{ pr.id_producto }}"
+               id="c{{ pr.id_producto }}" class="form-control text-center fw-bold">
+        <button type="button" class="btn btn-fogon" data-paso="1" data-objetivo="c{{ pr.id_producto }}">+</button>
+      </div>
+    </div>
+    <div class="px-3 pb-2 mods d-none">
+      <input name="mod_{{ pr.id_producto }}" class="form-control form-control-sm text-danger fw-semibold"
+             placeholder="✎ Modificaciones (ej.: una sin ensalada)">
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-warning">No hay productos disponibles para esta jornada.</div>
+  {% endfor %}
+
+  <div class="barra-total">
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="small text-muted" id="nItems">0 productos seleccionados</span>
+      <b class="fs-5 text-fogon" id="total">+$0</b>
+    </div>
+    <button class="btn btn-fogon w-100 mt-1" id="btnEnviar">Agregar al pedido</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const fmt = v => '$' + v.toLocaleString('es-CO');
+function recalcular() {
+  let total = 0, n = 0;
+  document.querySelectorAll('.prod').forEach(p => {
+    const c = parseInt(p.querySelector('input[type=number]').value) || 0;
+    total += c * parseInt(p.dataset.precio); n += c;
+    p.classList.toggle('border-fogon', c > 0);
+    p.querySelector('.mods').classList.toggle('d-none', c === 0);
+  });
+  document.getElementById('total').textContent = '+' + fmt(total);
+  document.getElementById('nItems').textContent = n + ' productos seleccionados';
+  return {total, n};
+}
+document.addEventListener('input', recalcular);
+document.addEventListener('click', e => { if (e.target.dataset.paso) setTimeout(recalcular, 0); });
+document.querySelectorAll('#tabsCat button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabsCat button').forEach(x => x.classList.remove('active')); b.classList.add('active');
+  document.querySelectorAll('.prod').forEach(p => p.classList.toggle('d-none', b.dataset.cat && p.dataset.cat !== b.dataset.cat));
+}));
+document.getElementById('formAgregar').addEventListener('submit', e => {
+  const {total, n} = recalcular();
+  if (n === 0) {
+    e.preventDefault();
+    Swal.fire('Sin selección', 'Seleccione al menos un producto para agregar.', 'warning');
+    return;
+  }
+  // Confirmación rápida
+  e.preventDefault();
+  let html = '<table class="table table-sm text-start">';
+  document.querySelectorAll('.prod').forEach(p => {
+    const c = parseInt(p.querySelector('input[type=number]').value) || 0;
+    if (c) {
+      const m = p.querySelector('.mods input').value;
+      html += `<tr><td>${c} × ${p.dataset.nombre}${m ? '<br><small class="text-danger">• ' + m + '</small>' : ''}</td>
+               <td class="text-end">${fmt(c * p.dataset.precio)}</td></tr>`;
+    }
+  });
+  html += `<tr><th>Adicional</th><th class="text-end">${fmt(total)}</th></tr></table>`;
+  Swal.fire({
+    title: 'Confirmar agregado', html,
+    showCancelButton: true,
+    confirmButtonText: 'Agregar al pedido',
+    cancelButtonText: 'Corregir',
+    confirmButtonColor: '#8b1e1e'
+  }).then(r => { if (r.isConfirmed) e.target.submit(); });
+});
+</script>
+{% endblock %}

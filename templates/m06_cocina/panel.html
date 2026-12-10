@@ -1,0 +1,36 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Panel de cocina{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="h4 titulo mb-0">Panel de cocina · {{ jornada_sesion }} <small class="text-muted fs-6">(Diseño #7 · se actualiza cada 15 s)</small></h1>
+  <div class="btn-group btn-group-sm">
+    <a class="btn {{ 'btn-outline-secondary' if solo_parrilla else 'btn-secondary' }}" href="{{ url_for('cocina.panel') }}">Todos</a>
+    <a class="btn {{ 'btn-warning' if solo_parrilla else 'btn-outline-warning' }}" href="{{ url_for('cocina.panel', parrilla=1) }}">Solo parrilla</a>
+  </div>
+</div>
+<div class="row g-3">
+  {% for estado, titulo, color, boton, siguiente in [('REGISTRADO', 'Registrados', 'danger', 'Iniciar preparación', 'EN_PREPARACION'), ('EN_PREPARACION', 'En preparación', 'warning', 'Marcar listo', 'LISTO'), ('LISTO', 'Listos para entregar', 'success', None, None)] %}
+  <div class="col-md-4"><div class="kcol p-2 h-100">
+    <h2 class="h6 d-flex justify-content-between">{{ titulo }} <span class="badge bg-{{ color }}">{{ cols[estado]|length }}</span></h2>
+    {% for p in cols[estado] if not solo_parrilla or p.items_parrilla %}
+    <div class="card kcard k-{{ color }} mb-2"><div class="card-body p-2">
+      <div class="d-flex justify-content-between"><b>{{ p.id_pedido|num }} · {{ p.ubicacion }}</b>
+        <span class="small {{ 'text-danger fw-bold' if p.minutos_espera > 20 and estado != 'LISTO' else 'text-muted' }}">{{ p.minutos_espera }} min</span></div>
+      <ul class="mb-2 ps-3 small">
+        {% for d in p.detalle if d.nombre != 'Envase para llevar' %}
+        <li class="{{ 'opacity-50' if solo_parrilla and not d.es_parrilla }}">{{ d.cantidad }} × {{ d.nombre }} {% if d.es_parrilla %}<span class="badge bg-warning-subtle text-warning-emphasis">Parrilla</span>{% endif %}
+          {% if d.modificaciones %}<div class="mod">{{ d.modificaciones }}</div>{% endif %}
+          {% if estado != 'LISTO' and 'AGOTADO' not in (d.modificaciones or '') %}
+          <form method="post" action="{{ url_for('cocina.agotado', id_detalle=d.id_detalle) }}" class="d-inline" data-confirm="¿Marcar {{ d.nombre }} como agotado?"><button class="btn btn-link btn-sm p-0 small text-secondary">agotado</button></form>{% endif %}
+        </li>{% endfor %}
+      </ul>
+      <div class="small text-muted mb-1">Mesera: {{ p.mesera }}</div>
+      {% if boton %}<form method="post" action="{{ url_for('cocina.estado', id_pedido=p.id_pedido, estado=siguiente) }}"><button class="btn btn-sm btn-{{ 'warning' if estado == 'REGISTRADO' else 'success' }} w-100">{{ boton }}</button></form>
+      {% else %}<span class="small text-muted">Esperando a la mesera…</span>{% endif %}
+    </div></div>
+    {% endfor %}
+  </div></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Nuevo pedido{% endblock %}
+{% block contenido %}
+<form method="post" id="formPedido" class="pb-5 mb-5">
+  {% if mesa %}<input type="hidden" name="mesa" value="{{ mesa.id_mesa }}">{% else %}<input type="hidden" name="llevar" value="1">{% endif %}
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div>
+      <h1 class="h4 titulo mb-0">Nuevo pedido · {{ 'Mesa ' ~ mesa.numero if mesa else 'Para llevar' }} <small class="text-muted fs-6">(Diseño #4)</small></h1>
+      <div class="small text-muted">{{ usuario }} · jornada {{ jornada_sesion }}</div>
+    </div>
+    {% if mesa %}
+    <button type="submit" form="formCancelar" class="btn btn-sm btn-outline-secondary">Cancelar y liberar mesa</button>
+    {% endif %}
+  </div>
+  <div class="row g-2 my-2">
+    {% if mesa %}
+    <div class="col-4 col-md-2"><label class="form-label small mb-0">Personas</label><input name="personas" type="number" min="1" class="form-control" value="{{ a.personas or 1 }}"></div>
+    {% endif %}
+    <div class="col"><label class="form-label small mb-0">{{ 'Referencia del cliente' if mesa else 'Nombre del cliente *' }}</label>
+      <input name="nombre" class="form-control" value="{{ a.nombre or '' }}" {% if not mesa %}required{% endif %} placeholder="Opcional"></div>
+  </div>
+  <div class="nav nav-pills gap-1 my-2 flex-nowrap overflow-auto" id="tabsCat">
+    <button type="button" class="nav-link active" data-cat="">Todos</button>
+    {% for c in categorias %}<button type="button" class="nav-link" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+  </div>
+  {% for pr in menu %}
+  <div class="prod card mb-2" data-cat="{{ pr.categoria }}" data-precio="{{ pr.precio|int }}" data-nombre="{{ pr.nombre }}">
+    <div class="card-body py-2 d-flex align-items-center justify-content-between gap-2">
+      <div class="flex-grow-1">{{ pr.nombre }} {% if pr.es_parrilla %}<span class="badge bg-warning-subtle text-warning-emphasis">Parrilla</span>{% endif %}
+        <div class="small text-muted">{{ pr.precio|pesos }}</div></div>
+      <div class="input-group input-group-sm cantidad" style="width:118px">
+        <button type="button" class="btn btn-outline-secondary" data-paso="-1" data-objetivo="c{{ pr.id_producto }}">−</button>
+        <input type="number" min="0" value="0" name="cant_{{ pr.id_producto }}" id="c{{ pr.id_producto }}" class="form-control text-center fw-bold">
+        <button type="button" class="btn btn-fogon" data-paso="1" data-objetivo="c{{ pr.id_producto }}">+</button>
+      </div>
+    </div>
+    <div class="px-3 pb-2 mods d-none"><input name="mod_{{ pr.id_producto }}" class="form-control form-control-sm text-danger fw-semibold" placeholder="✎ Modificaciones (ej.: una sin ensalada)"></div>
+  </div>
+  {% else %}
+  <div class="alert alert-warning">No hay productos disponibles para la jornada {{ jornada_sesion }}.</div>
+  {% endfor %}
+  <label class="form-label small mt-2 mb-0">Observación general</label>
+  <input name="obs" class="form-control" value="{{ a.obs or '' }}" placeholder="Ej.: traer los jugos primero">
+  <div class="barra-total">
+    <div class="d-flex justify-content-between align-items-center"><span class="small text-muted" id="nItems">0 productos</span>
+      <b class="fs-5 text-fogon" id="total">Total $0</b></div>
+    {% if not mesa %}<div class="small text-muted text-end">+ $1.000 por envase de cada plato</div>{% endif %}
+    <button class="btn btn-fogon w-100 mt-1" id="btnEnviar">Revisar y enviar a cocina</button>
+  </div>
+</form>
+{% if mesa %}<form id="formCancelar" method="post" action="{{ url_for('pedidos.cancelar_asignacion', id_mesa=mesa.id_mesa) }}"></form>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const fmt = v => '$' + v.toLocaleString('es-CO');
+function recalcular() {
+  let total = 0, n = 0;
+  document.querySelectorAll('.prod').forEach(p => {
+    const c = parseInt(p.querySelector('input[type=number]').value) || 0;
+    total += c * parseInt(p.dataset.precio); n += c;
+    p.classList.toggle('border-fogon', c > 0);
+    p.querySelector('.mods').classList.toggle('d-none', c === 0);
+  });
+  document.getElementById('total').textContent = 'Total ' + fmt(total);
+  document.getElementById('nItems').textContent = n + ' productos';
+  return {total, n};
+}
+document.addEventListener('input', recalcular);
+document.addEventListener('click', e => { if (e.target.dataset.paso) setTimeout(recalcular, 0); });
+document.querySelectorAll('#tabsCat button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabsCat button').forEach(x => x.classList.remove('active')); b.classList.add('active');
+  document.querySelectorAll('.prod').forEach(p => p.classList.toggle('d-none', b.dataset.cat && p.dataset.cat !== b.dataset.cat));
+}));
+document.getElementById('formPedido').addEventListener('submit', e => {
+  if (e.submitter && e.submitter.form !== e.target) return;
+  e.preventDefault();
+  const {total, n} = recalcular();
+  if (n === 0) { Swal.fire('Pedido vacío', 'Seleccione al menos un producto.', 'warning'); return; }
+  let html = '<table class="table table-sm text-start">';
+  document.querySelectorAll('.prod').forEach(p => {
+    const c = parseInt(p.querySelector('input[type=number]').value) || 0;
+    if (c) { const m = p.querySelector('.mods input').value;
+      html += `<tr><td>${c} × ${p.dataset.nombre}${m ? '<br><small class="text-danger">• ' + m + '</small>' : ''}</td><td class="text-end">${fmt(c * p.dataset.precio)}</td></tr>`; }
+  });
+  html += `<tr><th>Total</th><th class="text-end">${fmt(total)}</th></tr></table>`;
+  Swal.fire({title: 'Lea el resumen al cliente', html, showCancelButton: true, confirmButtonText: 'Confirmar y enviar a cocina',
+             cancelButtonText: 'Corregir', confirmButtonColor: '#8b1e1e'})
+    .then(r => { if (r.isConfirmed) e.target.submit(); });
+});
+</script>
+{% endblock %}

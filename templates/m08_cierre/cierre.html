@@ -1,0 +1,54 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Cierre de caja{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <h1 class="h4 titulo mb-0">Cierre de caja <small class="text-muted fs-6">(Diseño #6)</small></h1>
+  <form class="d-flex gap-2"><input type="date" name="fecha" value="{{ fecha.isoformat() }}" class="form-control form-control-sm"><button class="btn btn-sm btn-outline-secondary">Ver</button></form>
+</div>
+{% if pendientes %}
+<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> Hay {{ pendientes|length }} pedido(s) con pago PENDIENTE. Cóbrelos o anúlelos antes de cerrar:
+  {% for p in pendientes %}<a class="alert-link" href="{{ url_for('pedidos.detalle', id_pedido=p.id_pedido) }}">{{ p.id_pedido|num }} ({{ 'Mesa ' ~ p.mesa if p.mesa else 'llevar' }} · {{ p.total|pesos }})</a>{{ ', ' if not loop.last }}{% endfor %}</div>
+{% endif %}
+<div class="row g-3 mb-3">
+  {% for t, v in [('Pedidos atendidos', r.pedidos), ('Ventas en efectivo', r.efectivo|pesos), ('Ventas por transferencia', r.transferencia|pesos), ('Total vendido', r.total|pesos)] %}
+  <div class="col-6 col-lg-3"><div class="card tarjeta h-100"><div class="card-body"><div class="small text-muted">{{ t }}</div><div class="fs-4 fw-bold text-fogon">{{ v }}</div></div></div></div>
+  {% endfor %}
+</div>
+{% if existente %}
+<div class="alert alert-success">El cierre de este día ya fue registrado por {{ existente.realizado_por }} ({{ existente.fecha_registro|hora }}). Diferencia: <b>{{ existente.diferencia|pesos }}</b>.
+  <a class="alert-link" href="{{ url_for('cierre.reporte', fecha=fecha.isoformat()) }}">Ver reporte de cierre</a></div>
+{% else %}
+<div class="row g-3">
+  <div class="col-lg-6"><form method="post" class="card tarjeta" id="formCierre" data-confirm="¿Confirmar el cierre de caja del {{ fecha.strftime('%d/%m/%Y') }}? Solo se puede registrar un cierre por día."><div class="card-body">
+    <input type="hidden" name="fecha" value="{{ fecha.isoformat() }}">
+    <h2 class="h6 titulo">Conteo de efectivo</h2>
+    <label class="form-label fw-semibold">Base inicial de caja *</label><input name="base" id="base" class="form-control dinero" value="{{ base }}" required>
+    <label class="form-label fw-semibold mt-2">Efectivo contado en caja *</label><input name="contado" id="contado" class="form-control dinero" value="{{ contado }}" required>
+    <label class="form-label fw-semibold mt-2">Observaciones</label><input name="obs" class="form-control" placeholder="Ej.: se pagó un domicilio con dinero de la caja">
+    <button class="btn btn-success w-100 mt-3">Confirmar cierre</button>
+  </div></form></div>
+  <div class="col-lg-6"><div class="card tarjeta"><div class="card-body">
+    <h2 class="h6 titulo">Resultado</h2>
+    <table class="table table-sm mb-0" id="resultado" data-efectivo="{{ r.efectivo|int }}">
+      <tr><td>Efectivo esperado (base + ventas en efectivo)</td><td class="text-end fw-bold" id="esperado"></td></tr>
+      <tr><td>Efectivo contado</td><td class="text-end fw-bold" id="contadoV"></td></tr>
+      <tr><td>Diferencia</td><td class="text-end fw-bold" id="dif"></td></tr>
+    </table>
+    <p class="small text-muted mt-2 mb-0">La diferencia se guarda con el cierre para su revisión por los propietarios.</p>
+  </div></div></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const n = s => parseInt((s || '').replace(/\D/g, '')) || 0, m = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('es-CO');
+function calc() {
+  const t = document.getElementById('resultado'); if (!t) return;
+  const esp = n(document.getElementById('base').value) + parseInt(t.dataset.efectivo), con = n(document.getElementById('contado').value);
+  document.getElementById('esperado').textContent = m(esp); document.getElementById('contadoV').textContent = m(con);
+  const d = document.getElementById('dif'); d.textContent = m(con - esp); d.className = 'text-end fw-bold ' + (con - esp < 0 ? 'text-danger' : 'text-success');
+}
+document.querySelectorAll('.dinero').forEach(i => i.addEventListener('input', () => { const v = n(i.value); i.value = v ? v.toLocaleString('es-CO') : ''; calc(); }));
+calc();
+</script>
+{% endblock %}

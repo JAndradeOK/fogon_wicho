@@ -1,0 +1,3 @@
+{% set colores = {'REGISTRADO': 'bg-danger-subtle text-danger-emphasis', 'EN_PREPARACION': 'bg-warning-subtle text-warning-emphasis', 'LISTO': 'bg-success-subtle text-success-emphasis', 'ENTREGADO': 'bg-primary-subtle text-primary-emphasis', 'CANCELADO': 'bg-secondary-subtle text-secondary'} %}
+<span class="badge {{ colores[p.estado] }}">{{ p.estado|replace('_', ' ') }}</span>
+{% if p.estado != 'CANCELADO' %}<span class="badge {{ 'bg-success' if p.estado_pago == 'PAGADO' else 'bg-light text-dark border' }}">{{ p.estado_pago }}</span>{% endif %}

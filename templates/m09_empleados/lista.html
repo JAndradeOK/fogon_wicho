@@ -1,0 +1,23 @@
+{% extends "m01_sitio/base.html" %}
+{% block titulo %}Empleados{% endblock %}
+{% block contenido %}
+<h1 class="h4 titulo">Empleados y roles</h1>
+<div class="table-responsive"><table class="table table-sm tabla bg-white align-middle">
+  <thead><tr><th>Nombre</th><th>Rol</th><th>Usuario</th><th>Teléfono</th><th>Estado</th><th>Nueva contraseña</th></tr></thead>
+  {% for e in empleados %}<tr class="{{ 'text-muted' if not e.activo }}">
+    <td>{{ e.nombres }} {{ e.apellidos or '' }}</td><td>{{ e.rol }}</td><td>{{ e.usuario }}</td><td>{{ e.telefono or '' }}</td>
+    <td><form method="post" action="{{ url_for('empleados.activo', id_empleado=e.id_empleado) }}"><button class="btn btn-sm {{ 'btn-outline-success' if e.activo else 'btn-outline-secondary' }}">{{ 'Activo' if e.activo else 'Inactivo' }}</button></form></td>
+    <td><form method="post" action="{{ url_for('empleados.clave', id_empleado=e.id_empleado) }}" class="input-group input-group-sm" style="max-width:240px"><input name="clave" type="password" class="form-control" placeholder="mín. 6 caracteres" required><button class="btn btn-outline-secondary">Cambiar</button></form></td>
+  </tr>{% endfor %}
+</table></div>
+<form method="post" action="{{ url_for('empleados.agregar') }}" class="card tarjeta mt-3" style="max-width:720px"><div class="card-body row g-2">
+  <h2 class="h6 titulo">Nuevo empleado</h2>
+  <div class="col-md-4"><input name="nombres" class="form-control" placeholder="Nombres *" required></div>
+  <div class="col-md-4"><input name="apellidos" class="form-control" placeholder="Apellidos"></div>
+  <div class="col-md-4"><input name="telefono" class="form-control" placeholder="Teléfono"></div>
+  <div class="col-md-4"><select name="id_rol" class="form-select">{% for r in roles %}<option value="{{ r.id_rol }}">{{ r.nombre }}</option>{% endfor %}</select></div>
+  <div class="col-md-4"><input name="usuario" class="form-control" placeholder="Usuario *" required></div>
+  <div class="col-md-4"><input name="clave" type="password" class="form-control" placeholder="Contraseña *" required></div>
+  <div class="col-12 text-end"><button class="btn btn-fogon">Registrar empleado</button></div>
+</div></form>
+{% endblock %}
